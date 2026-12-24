@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Practice DJ sets in a virtual warehouse with a crowd that reacts to your mix.">
+    <title>After Hours — Room 01</title>
+    <link rel="stylesheet" href="./src/style.css">
+    <script type="module" src="./src/main.js"></script>
+  </head>
+  <body>
+    <canvas id="club">
+    </canvas>
+    <header>
+      <b>
+        <i>///</i> AFTER HOURS</b>
+        <small>DJ practice &nbsp; / &nbsp; v0.1</small>
+        <span id="status">● Standby</span>
+        <button id="full" aria-label="Toggle full screen">⛶</button>
+      </header>
+      <footer>
+        <small>Room 01 &nbsp; / &nbsp; The Warehouse</small>
+        <h1 id="title">Read the room.</h1>
+        <p id="info">Preview the crowd or connect your live mix.</p>
+        <div class="row">
+          <button class="main" id="demo">▶ &nbsp; Visual demo</button>
+          <button id="live">Connect audio</button>
+          <div class="row" id="switches" hidden>
+            <button data-k="0">Steady</button>
+            <button data-k="1">Drift</button>
+            <button data-k="2">Cut</button>
+          </div>
+          <button hidden id="stop">■ &nbsp; End set</button>
+          <div class="meter">
+            <label>Crowd energy <output id="pct">—</output>
+          </label>
+          <progress id="bar" max="100" value="0">
+          </progress>
+        </div>
+      </div>
+    </footer>
+    <dialog id="box">
+      <b>Connect your mix</b>
+      <p>Choose your laptop mic near the speakers, or a virtual audio input carrying your master mix. Your headphone cue should stay out of the master mix.</p>
+      <label for="devices">Audio input</label>
+      <select id="devices">
+        <option value="">Default microphone</option>
+      </select>
+      <p>Allow microphone access when prompted. Audio stays in this tab. Nothing is recorded or played back.</p>
+      <p id="msg">
+      </p>
+      <div class="row">
+        <button class="main" id="go">Start listening</button>
+        <button id="cancel">Cancel</button>
+      </div>
+    </dialog>
+  </body>
+</html>
