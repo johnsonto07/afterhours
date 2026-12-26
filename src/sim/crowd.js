@@ -28,13 +28,15 @@ export const REGULARS = [
 function choosePeople(venue, random) {
   const { width, rows, gap, loose, near, round } = venue.layout
   const spots = []
-  const aisle = width / 2 - 1.1
+  const aisle = venue.layout.aisle ?? width / 2 - 1.1
   for (let row = 0; row < rows; row++) {
     const count = Math.floor(width / 0.86)
     for (let i = 0; i < count; i++) {
       const x = (i - (count - 1) / 2) * 0.86 + random.range(-0.13, 0.13) + (row % 2) * 0.3
       const z = -2.55 - row * gap + random.range(-0.14, 0.14)
       if (Math.abs(Math.abs(x) - aisle) < 0.62 || random.next() > loose) continue
+      // Furniture along the walls at the far end of a small room.
+      if (venue.layout.wide && z < -5.5 && Math.abs(x) > venue.layout.wide) continue
       spots.push({ x, z, row, distance: Math.hypot(x, z) })
     }
   }

@@ -8,7 +8,7 @@ export function createFlatStage(canvas) {
   canvas.hidden = false
   resize()
   return {
-    kind: '2D canvas', info: () => ({ calls: null, triangles: null }),
+    kind: '2D canvas', info: () => null,
     setVenue(venue) { canvas.style.filter = TINT[venue.id] },
     intro(done) {
       canvas.classList.add('entering')

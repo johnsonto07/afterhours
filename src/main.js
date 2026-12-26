@@ -317,7 +317,7 @@ function frame(ms) {
     alpha = idleClock / STEP
   } else alpha = session.alpha()
   const room = session?.room ?? ambient?.room
-  if (session) { readout(now); dev.draw(session.observation, room, session.input, now); sound.update(room, session.observation) }
+  if (session) { readout(now); dev.draw(session.observation, room, session.input, now, stage); sound.update(room, session.observation) }
   if (stage && room) stage.frame({ dt, alpha, room, reduced: reduced(), light: prefs.light, playing: screen === 'play' })
   requestAnimationFrame(frame)
 }

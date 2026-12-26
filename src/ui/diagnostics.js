@@ -21,7 +21,7 @@ export function createDiagnostics(node, onBookmark) {
       if (rows.length > SPAN) rows.shift()
       pending = null
     },
-    draw(o, room, input, now) {
+    draw(o, room, input, now, stage) {
       if (node.hidden || !o || now - shownAt < 0.12) return
       shownAt = now
       const { width, height } = canvas, x = i => width - (rows.length - i) * width / SPAN
@@ -34,13 +34,14 @@ export function createDiagnostics(node, onBookmark) {
         g.stroke()
       }
       const db = v => v > 1e-6 ? (20 * Math.log10(v)).toFixed(1) + ' dB' : 'silent'
+      const s = stage.info(), graphics = s ? { Frame: `${s.frame.toFixed(1)} ms, script ${s.script.toFixed(1)} ms`, 'Draw calls': `${s.calls}, ${Math.round(s.triangles / 1000)}k triangles`, Memory: `${s.geometries} geometries, ${s.programs} programs`, People: `${s.people} drawn, scale ${s.pixels.toFixed(2)}` } : { Renderer: stage.kind }
       const data = {
         Input: input.listener, 'RMS / peak': db(o.rms) + ' / ' + db(o.peak), 'Noise floor': db(o.floor), Clipping: o.clipping ? 'yes' : 'no',
         'Bass / mid / high': [o.bass, o.mid, o.high].map(v => v.toFixed(2)).join(' / '), Transient: o.transient.toFixed(2),
         'Tempo shown': o.bpm ? o.bpm.toFixed(1) : '—', 'Tempo candidate': o.candidate ? o.candidate.toFixed(1) : '—', 'Half/double option': o.alternate ? o.alternate.toFixed(1) : '—',
         Confidence: percent(o.confidence), 'Kick regularity': percent(o.regularity), 'Off-grid hits': percent(o.clutter),
         Pulse: o.pulse, State: `${o.state} ${o.stateFor.toFixed(0)} s`, Anticipation: percent(room.anticipation), 'Mean trust': percent(room.trust),
-        Crowd: Object.entries(room.states).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(', ')
+        Crowd: Object.entries(room.states).filter(([, n]) => n).map(([s, n]) => s + ' ' + n).join(', '), ...graphics
       }
       table.replaceChildren(...Object.entries(data).map(([k, v]) => h('tr', {}, h('td', {}, k), h('td', {}, v))))
       reasons.replaceChildren(...o.reasons.map(r => h('li', {}, r)))

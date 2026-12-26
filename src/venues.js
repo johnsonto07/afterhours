@@ -6,7 +6,7 @@ export const VENUES = [
     about: 'Warm lamps, a tight living room and friends chatting by the kitchen.',
     response: 'Forgiving. Friends pull each other back in, but many came to talk.',
     colors: { back: '#140b08', glow: '#ffb35c', accent: '#ff8a4c', cool: '#31506b', haze: '#3a2114' },
-    layout: { width: 8, rows: 6, gap: 1.05, loose: 0.75, near: 46 }, room: { width: 10, depth: 11, height: 3.1 },
+    layout: { width: 9, rows: 7, gap: 1, loose: 0.97, near: 50, aisle: 2.25, wide: 2.7 }, room: { width: 10, depth: 11, height: 3.1 },
     crowd: { patience: 0.15, social: 0.25, critic: -0.1, fan: 0 }, haze: 0.018
   },
   {

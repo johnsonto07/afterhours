@@ -193,6 +193,30 @@ const suites = {
     await phone.context().close()
   }
 }
+suites.stage = async () => {
+  const page = await visit({ quality: 'low', source: 'demo' })
+  const visible = p => p.evaluate(() => ({ flat: !document.getElementById('club').hidden && getComputedStyle(document.getElementById('club')).display !== 'none', deep: !document.getElementById('stage').hidden }))
+  await check('3D room is running', async () => { assert.ok((await visible(page)).deep) })
+  await page.click('#enter')
+  for (const i of [1, 2, 3, 5]) { await page.click(`.card:nth-child(${i})`); await wait(page, 0.5) }
+  await check('visiting other rooms works', async () => assert.match(await page.textContent('.card[aria-pressed="true"]'), /festival/))
+  await page.setViewportSize({ width: 700, height: 900 }); await wait(page, 0.6)
+  await check('the canvas follows a resize', async () => { const s = await page.evaluate(() => { const c = document.getElementById('stage'); return c.width / c.height }); assert.ok(Math.abs(s - 700 / 900) < 0.02, String(s)) })
+  await page.evaluate(() => document.getElementById('stage').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()); await wait(page, 1)
+  await check('a lost 3D context falls back to the 2D room', async () => assert.ok((await visible(page)).flat && !(await visible(page)).deep))
+  await page.context().close()
+
+  const none = await visit({ quality: 'flat' })
+  await none.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t.startsWith('webgl') ? null : get.call(this, t, ...a) }; localStorage.setItem('after-hours:prefs', JSON.stringify({ seen: false, quality: 'auto' })) })
+  await none.reload(); await none.waitForSelector('#enter:visible')
+  await check('no WebGL uses the 2D room, and the intro can be skipped', async () => { assert.ok((await visible(none)).flat); await none.click('#skip'); assert.ok(!await none.isVisible('#skip')) })
+  problems.splice(0, problems.length, ...problems.filter(p => !/WebGL/.test(p)))
+  await none.context().close()
+
+  const calm = await visit({ seen: false }, { reducedMotion: 'reduce' })
+  await check('reduced motion has no intro', async () => { assert.ok(!await calm.isVisible('#skip')); assert.ok(await calm.evaluate(() => document.documentElement.classList.contains('reduced'))) })
+  await calm.context().close()
+}
 const only = process.env.SUITES?.split(',') ?? Object.keys(suites)
 await Promise.all(only.map(async name => { try { await suites[name]() } catch (e) { results.push(['FAIL', name + ' suite stopped', String(e.message).split('\n').slice(0, 3).join(' ')]) } }))
 await browser.close(); server.close()
