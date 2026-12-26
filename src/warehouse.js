@@ -13,12 +13,11 @@ for(let r=0;r<10;r++){
   for(let x=-40;x<1660;x+=s*(2.3+rand()))crowd.push([x,461+r*10+r*r*2.6+rand()*s*2,s,rand()*6,rand(),rand(),rand()])
 }
 
-function resize(){
+export function resize(){
   c.width=Math.min(1920,innerWidth*devicePixelRatio);
   c.height=c.width*innerHeight/innerWidth
 }
 resize();
-window.addEventListener('resize', resize)
 
 function line(x,y,X,Y,w,color){
   g.strokeStyle=color;

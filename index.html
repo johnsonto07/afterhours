@@ -2,57 +2,107 @@
 <html lang="en">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Practice DJ sets in a virtual warehouse with a crowd that reacts to your mix.">
-    <title>After Hours — Room 01</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="Practice DJ sets in a virtual room with a crowd that reacts to your mix.">
+    <meta name="theme-color" content="#08080b">
+    <title>After Hours</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23120a10'/%3E%3Cpath d='M7 23l5-14M14 23l5-14M21 23l5-14' stroke='%23ff6246' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="./src/style.css">
     <script type="module" src="./src/main.js"></script>
   </head>
-  <body>
-    <canvas id="club">
-    </canvas>
-    <header>
-      <b>
-        <i>///</i> AFTER HOURS</b>
-        <small>DJ practice &nbsp; / &nbsp; v0.1</small>
-        <span id="status">● Standby</span>
-        <button id="full" aria-label="Toggle full screen">⛶</button>
-      </header>
-      <footer>
-        <small>Room 01 &nbsp; / &nbsp; The Warehouse</small>
-        <h1 id="title">Read the room.</h1>
-        <p id="info">Preview the crowd or connect your live mix.</p>
+  <body data-screen="landing">
+    <canvas id="club" aria-hidden="true"></canvas>
+    <canvas id="stage" aria-hidden="true" hidden></canvas>
+    <div id="shade" aria-hidden="true"></div>
+
+    <header id="top">
+      <a href="#" id="home" class="mark" aria-label="After Hours home"><i>///</i> AFTER HOURS</a>
+      <span id="status" role="status"></span>
+      <button class="icon" id="settings-open" aria-label="Settings">Settings</button>
+      <button class="icon" id="full" aria-label="Toggle full screen">⛶</button>
+    </header>
+
+    <main>
+      <section id="landing" class="screen low">
+        <h1>Read the room.</h1>
+        <p>Play a set. The crowd listens to your mix and answers.</p>
         <div class="row">
-          <button class="main" id="demo">▶ &nbsp; Visual demo</button>
-          <button id="live">Connect audio</button>
-          <div class="row" id="switches" hidden>
-            <button data-k="0">Steady</button>
-            <button data-k="1">Drift</button>
-            <button data-k="2">Cut</button>
-          </div>
-          <button hidden id="stop">■ &nbsp; End set</button>
-          <div class="meter">
-            <label>Crowd energy <output id="pct">—</output>
-          </label>
-          <progress id="bar" max="100" value="0">
-          </progress>
+          <button class="main" id="enter">Enter</button>
+          <button id="resume" hidden>Last setup</button>
+          <button id="to-dashboard">Dashboard</button>
+          <button class="quiet" id="skip" hidden>Skip intro</button>
         </div>
-      </div>
-    </footer>
-    <dialog id="box">
-      <b>Connect your mix</b>
-      <p>Choose your laptop mic near the speakers, or a virtual audio input carrying your master mix. Your headphone cue should stay out of the master mix.</p>
-      <label for="devices">Audio input</label>
-      <select id="devices">
-        <option value="">Default microphone</option>
-      </select>
-      <p>Allow microphone access when prompted. Audio stays in this tab. Nothing is recorded or played back.</p>
-      <p id="msg">
-      </p>
-      <div class="row">
-        <button class="main" id="go">Start listening</button>
-        <button id="cancel">Cancel</button>
-      </div>
+      </section>
+
+      <section id="venues" class="screen panel" hidden aria-labelledby="venues-title">
+        <div class="heading">
+          <h2 id="venues-title" tabindex="-1">Pick a room</h2>
+          <div class="segmented" role="radiogroup" aria-label="Mode" id="modes"></div>
+        </div>
+        <p id="mode-about"></p>
+        <div id="venue-list" class="cards"></div>
+        <div class="row end"><button id="venues-back">Back</button><button class="main" id="venues-next">Set up audio</button></div>
+      </section>
+
+      <section id="setup" class="screen panel" hidden aria-labelledby="setup-title">
+        <div class="heading">
+          <h2 id="setup-title" tabindex="-1">Set up audio</h2>
+          <div class="segmented" role="radiogroup" aria-label="Audio source" id="sources"></div>
+        </div>
+        <div class="columns">
+          <div id="source-body"></div>
+          <div>
+            <div id="setup-room"></div>
+            <div class="signal">
+              <label for="signal-meter">Input level</label>
+              <meter id="signal-meter" min="0" max="1" low="0.05" high="0.97" optimum="0.5" value="0"></meter>
+              <p id="signal-text" role="status">No input yet.</p>
+            </div>
+          </div>
+        </div>
+        <p id="setup-error" class="problem" role="alert"></p>
+        <div class="row end"><button id="setup-back">Change room</button><button class="main" id="start" disabled>Start set</button></div>
+      </section>
+
+      <section id="play" hidden aria-label="Performance">
+        <dl id="hud">
+          <div><dt>Crowd energy</dt><dd><output id="energy">—</output><progress id="energy-bar" max="100" value="0" aria-label="Crowd energy"></progress></dd></div>
+          <div><dt>Est. BPM</dt><dd><output id="bpm">—</output></dd></div>
+        </dl>
+        <div id="controls">
+          <ul id="objectives" aria-label="Objectives"></ul>
+          <div class="row" id="transport" hidden>
+            <button id="toggle">Play</button>
+            <label class="slider">Position <input type="range" id="seek" min="0" max="1" step="0.1" value="0"></label>
+            <output id="clock">0:00</output>
+            <label class="slider short">Volume <input type="range" id="volume" min="0" max="1" step="0.01"></label>
+            <button id="replace">Replace file</button>
+          </div>
+          <div class="row" id="patterns" role="group" aria-label="Demo pattern" hidden></div>
+          <div class="row">
+            <button id="bookmark">Bookmark</button>
+            <button id="crowd-sound" aria-pressed="false">Crowd sound off</button>
+            <button id="diagnostics" aria-pressed="false">Diagnostics</button>
+            <button id="hide-hud">Hide HUD</button>
+            <button class="main" id="end">End set</button>
+          </div>
+        </div>
+        <div id="notice" role="alert" hidden><p id="notice-text"></p><div class="row"><button class="main" id="notice-fix">Reconnect</button><button id="notice-end">End set</button></div></div>
+        <aside id="dev" hidden aria-label="Diagnostics"></aside>
+        <p id="toast" role="status"></p>
+      </section>
+
+      <section id="recap" class="screen panel" hidden aria-labelledby="recap-title"></section>
+      <section id="dashboard" class="screen panel" hidden aria-labelledby="dashboard-title"></section>
+      <section id="lab" class="screen panel" hidden aria-labelledby="lab-title"></section>
+    </main>
+
+    <input type="file" id="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg" hidden>
+    <dialog id="settings" aria-labelledby="settings-title"></dialog>
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <h2 id="confirm-title"></h2><p id="confirm-text"></p>
+      <form method="dialog" class="row"><button value="no">Cancel</button><button class="main" value="yes" id="confirm-yes"></button></form>
     </dialog>
+    <noscript><p class="screen low">After Hours needs JavaScript.</p></noscript>
   </body>
 </html>
