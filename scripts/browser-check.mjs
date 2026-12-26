@@ -217,6 +217,48 @@ suites.stage = async () => {
   await check('reduced motion has no intro', async () => { assert.ok(!await calm.isVisible('#skip')); assert.ok(await calm.evaluate(() => document.documentElement.classList.contains('reduced'))) })
   await calm.context().close()
 }
+suites.lab = async () => {
+  const page = await visit()
+  await page.click('#to-dashboard'); await page.getByRole('button', { name: 'Transition lab' }).click(); await page.waitForSelector('#lab-file')
+  await page.setInputFiles('#lab-file', mix); await page.waitForSelector('#lab audio:not([hidden])')
+  const mark = async (at, name) => { await page.evaluate(t => new Promise(r => { const a = document.querySelector('#lab audio'); a.onseeked = r; a.currentTime = t }), at); await page.getByRole('button', { name }).click() }
+  await mark(16, 'Mark start'); await mark(28, 'Mark end'); await page.fill('#pair', 'A into B'); await page.getByRole('button', { name: 'Save example' }).click(); await wait(page, 1.5)
+  await check('a tagged blend is analyzed and listed', async () => { assert.match(await page.textContent('#lab'), /0:16 to 0:28/); assert.match(await page.textContent('#lab'), /preview/) })
+  await check('labels are stored without audio', async () => {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export labels' }).click()]); const data = JSON.parse(await readFile(await d.path(), 'utf8'))
+    assert.equal(data.examples[0].label, 'clean'); assert.ok(Math.abs(data.examples[0].window.rows.length - 120) < 3); await writeFile(join(out, 'labels.json'), JSON.stringify(data))
+  })
+  await page.screenshot({ path: join(out, 'lab.png') })
+  await page.context().close()
+}
+suites.records = async () => {
+  const page = await visit({ mode: 'practice' })
+  await page.evaluate(async size => {
+    const { createStore } = await import(new URL('./src/session/store.js', location.href).href), store = await createStore()
+    for (let k = 0; k < 9; k++) {
+      const id = 'fixture-' + k, n = 600 + k * 40, samples = Array.from({ length: n }, (_, t) => ({ t, energy: 0.3 + 0.5 * Math.min(1, t / 80) - (t > 300 && t < 340 ? 0.3 : 0) + 0.05 * Math.sin(t / 19 + k), confidence: 0.8, bpm: 124, pulse: t > 300 && t < 340 ? 'uneven' : 'steady', state: 'groove', media: t }))
+      const events = [{ t: 300, type: 'uneven', text: 'Kick spacing became uneven', confidence: 0.8, media: 5 }, { t: 340, type: 'steady', text: 'Kick spacing settled into a steady pulse', confidence: 0.8, media: 8 }, { t: 420, type: 'breakdown', text: 'Bass dropped back while upper bands continued', confidence: 0.8, media: 12 }, { t: 440, type: 'drop', text: 'Kick energy returned after a stretch without bass', confidence: 0.8, media: 20 }]
+      await store.put({ sessions: { id, startedAt: new Date(Date.UTC(2026, 10, 2 + k * 3, 20)).toISOString(), duration: n, venue: ['warehouse', 'house', 'underground'][k % 3], mode: k % 2 ? 'practice' : 'free', source: 'file', demo: false, label: 'steady-124.wav', file: { name: 'steady-124.wav', size, duration: 40 }, energy: 0.45 + k * 0.03, peak: 0.85, steady: 0.6 + k * 0.03, drops: 1, bookmarks: 0, goals: [], complete: true }, timelines: { id, samples, events, bookmarks: [] } })
+    }
+  }, (await readFile(mix)).length)
+  await page.click('#to-dashboard')
+  await check('trends and filters', async () => { assert.equal(await page.locator('.sessions tbody tr').count(), 9); await page.locator('#dashboard select').first().selectOption('house'); await wait(page, 0.3); assert.equal(await page.locator('.sessions tbody tr').count(), 3); await page.locator('#dashboard select').first().selectOption('all'); await wait(page, 0.3) })
+  await page.screenshot({ path: join(out, 'dashboard-full.png'), fullPage: false })
+  await page.getByRole('button', { name: 'Open' }).first().click(); await wait(page, 0.3)
+  await check('feedback is timed, and marking a moment intentional removes it', async () => {
+    const notes = page.locator('.notes'); assert.match(await notes.textContent(), /uneven at 5:00 and settled 40 s later/); assert.ok(await notes.locator('li').count() <= 3)
+    await page.screenshot({ path: join(out, 'review.png') })
+    await page.locator('.moments li', { hasText: 'uneven' }).getByRole('button', { name: 'Intentional' }).click(); await wait(page, 0.3); assert.ok(!/uneven/.test(await notes.textContent()))
+  })
+  await check('replay asks for the same file and starts near the moment', async () => {
+    await page.locator('.moments li', { hasText: 'returned' }).getByRole('button').first().click(); await page.setInputFiles('#replay-file', broken); assert.match(await page.textContent('#dashboard'), /That is not steady-124.wav/)
+    await page.setInputFiles('#replay-file', mix); await wait(page, 0.7); const at = await page.evaluate(() => document.querySelector('#dashboard audio').currentTime); assert.ok(at > 16.5 && at < 19, String(at))
+  })
+  await page.click('#home'); await toSetup(page, 'Silent demo')
+  await page.selectOption('#exercise', 'recover'); await page.waitForSelector('#start:not([disabled])'); await page.click('#start'); await wait(page, 0.5)
+  await check('practice shows its objective during the set', async () => assert.match(await text(page, 'objectives'), /within 15 s/))
+  await page.context().close()
+}
 const only = process.env.SUITES?.split(',') ?? Object.keys(suites)
 await Promise.all(only.map(async name => { try { await suites[name]() } catch (e) { results.push(['FAIL', name + ' suite stopped', String(e.message).split('\n').slice(0, 3).join(' ')]) } }))
 await browser.close(); server.close()

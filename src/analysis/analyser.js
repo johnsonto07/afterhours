@@ -28,7 +28,7 @@ export function createAnalyser() {
       bassShort: 0, bodyBass: 0, upperShort: 0, upperLong: 0, density: 0, densityLong: 0,
       state: 'listening', since: 0, lowBassFor: 0, risingFor: 0, lastDrop: -Infinity, outAt: 0,
       pulse: 'unknown', pulseCandidate: 'unknown', pulseFor: 0, wasSteady: false,
-      reasons: ['Waiting for a signal'], cooldown: {}, estimates: 0, clipFor: 0, lastT: null
+      reasons: ['Waiting for a signal'], cooldown: {}, estimates: 0, regrid: false, clipFor: 0, lastT: null
     }
   }
   reset()
@@ -176,6 +176,10 @@ export function createAnalyser() {
     const returning = s.kicks.filter(k => k > t - 1.3).length >= 2 && s.bassShort > s.bodyBass * 0.6
     if (s.state === 'pause') {
       transition(s.beforePause, t, 'Signal resumed after a short gap')
+      // The beat may come back anywhere, so timing across the gap proves nothing. Judge the
+      // new kicks against each other and keep the old tempo as a guess until they agree.
+      s.kicks = []; s.hits = []; s.lastHit = null; s.onsets = []; s.estimates = 0
+      s.pulse = s.pulseCandidate = 'missing'; s.confidence *= 0.8; s.regrid = true
       s.outAt = s.beforePause === 'groove' ? s.outAt : t - 4
       return
     }
@@ -213,6 +217,7 @@ export function createAnalyser() {
     // A kick must also be big next to the whole mix, or a quiet rumble would count.
     const solid = m.bass > s.ref * 0.25 ? bass : 0
     const { kick, transient } = trackKicks(m, solid, high)
+    if (kick && s.regrid) { s.regrid = false; if (s.tempo) s.tempo.anchor = t }
     trackTempo(t)
     trackPulse(t, m.dt, events)
     trackSections(m, t, kick, events)

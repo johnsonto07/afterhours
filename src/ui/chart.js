@@ -1,8 +1,8 @@
 import { svg, h, time } from './dom.js'
 
 // One series, one axis: a 0 to 100% line with a crosshair and optional clickable moments.
-export function lineChart({ points, height = 170, xLabel = time, unit = '%', moments = [], onMoment, label, name = 'Energy', dots = false }) {
-  const width = 760, pad = { l: 38, r: 10, t: 12, b: 24 }
+export function lineChart({ points, width = 760, height = 170, xLabel = time, unit = '%', moments = [], onMoment, label, name = 'Energy', dots = false }) {
+  const pad = { l: 38, r: 10, t: 12, b: 24 }
   const first = points[0]?.x ?? 0, last = Math.max(first + 1, points.at(-1)?.x ?? 1)
   const x = v => pad.l + (v - first) / (last - first) * (width - pad.l - pad.r), y = v => pad.t + (1 - v) * (height - pad.t - pad.b)
   // Thin long sessions to about one point per pixel.
